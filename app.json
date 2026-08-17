@@ -4,9 +4,11 @@
     "slug": "linkr",
     "version": "1.0.0",
     "orientation": "portrait",
+    "icon": "./assets/icon.png",
     "userInterfaceStyle": "light",
     "newArchEnabled": true,
     "splash": {
+      "image": "./assets/splash-icon.png",
       "resizeMode": "contain",
       "backgroundColor": "#4A3FCF"
     },
@@ -15,7 +17,11 @@
       "bundleIdentifier": "com.linkr.smsrelay"
     },
     "android": {
-      "package": "com.linkr.smsrelay"
+      "package": "com.linkr.smsrelay",
+      "adaptiveIcon": {
+        "foregroundImage": "./assets/adaptive-icon.png",
+        "backgroundColor": "#4A3FCF"
+      }
     },
     "web": {
       "bundler": "metro"
