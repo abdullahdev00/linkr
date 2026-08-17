@@ -1,0 +1,8 @@
+{
+  "name": "sms-receiver",
+  "platforms": ["android", "ios"],
+  "android": {
+    "package": "com.linkr.smsreceiver",
+    "modules": ["com.linkr.smsreceiver.SmsReceiverModule"]
+  }
+}

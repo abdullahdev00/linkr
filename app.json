@@ -1,0 +1,34 @@
+{
+  "expo": {
+    "name": "Linkr SMS Relay",
+    "slug": "linkr",
+    "version": "1.0.0",
+    "orientation": "portrait",
+    "userInterfaceStyle": "light",
+    "newArchEnabled": true,
+    "splash": {
+      "resizeMode": "contain",
+      "backgroundColor": "#4A3FCF"
+    },
+    "ios": {
+      "supportsTablet": false,
+      "bundleIdentifier": "com.linkr.smsrelay"
+    },
+    "android": {
+      "package": "com.linkr.smsrelay"
+    },
+    "web": {
+      "bundler": "metro"
+    },
+    "plugins": [
+      "expo-router",
+      "./plugins/withSmsReceiver.js"
+    ],
+    "scheme": "linkr",
+    "extra": {
+      "eas": {
+        "projectId": "c8387d88-ace2-46dc-a818-3548416b8ed4"
+      }
+    }
+  }
+}
