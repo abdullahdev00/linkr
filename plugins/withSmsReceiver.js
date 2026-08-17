@@ -9,9 +9,7 @@ module.exports = function withSmsReceiver(config) {
       'android.permission.RECEIVE_SMS',
       'android.permission.READ_SMS',
       'android.permission.FOREGROUND_SERVICE',
-      'android.permission.FOREGROUND_SERVICE_SPECIAL_USE',
       'android.permission.POST_NOTIFICATIONS',
-      'android.permission.REQUEST_IGNORE_BATTERY_OPTIMIZATIONS',
     ];
 
     for (const permission of permissions) {
@@ -69,7 +67,6 @@ module.exports = function withSmsReceiver(config) {
           'android:name': 'com.linkr.smsreceiver.SmsRelayService',
           'android:enabled': 'true',
           'android:exported': 'false',
-          'android:foregroundServiceType': 'specialUse',
         },
       });
     }
