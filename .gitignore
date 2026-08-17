@@ -7,9 +7,9 @@ node_modules/
 dist/
 web-build/
 
-# Native builds
-android/
-ios/
+# Native root builds (do not match local modules)
+/android/
+/ios/
 
 # EAS
 .eas/
