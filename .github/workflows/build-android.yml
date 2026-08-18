@@ -9,6 +9,8 @@ jobs:
   build-android:
     name: Build Android Development APK
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
 
     steps:
       - name: 1. Checkout Repository
@@ -48,21 +50,29 @@ jobs:
           cd android
           ./gradlew assembleDebug --no-daemon
 
-      - name: 10. Upload APK Artifact
-        uses: actions/upload-artifact@v4
-        with:
-          name: linkr-development-apk
-          path: android/app/build/outputs/apk/debug/app-debug.apk
-          retention-days: 7
-
-      - name: 11. Generate Direct Download QR Code & Summary
+      - name: 10. Prepare Renamed APK File
         run: |
-          NIGHTLY_LINK="https://nightly.link/${{ github.repository }}/workflows/build-android/main/linkr-development-apk.zip"
-          QR_URL="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${NIGHTLY_LINK}"
+          cp android/app/build/outputs/apk/debug/app-debug.apk Linkr-Dev.apk
+
+      - name: 11. Publish Direct APK to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "Latest Linkr Android APK"
+          body: "Direct download Linkr Android Development APK (No Zip)"
+          files: Linkr-Dev.apk
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 12. Generate Direct APK QR Code & Summary
+        run: |
+          DIRECT_APK_LINK="https://github.com/${{ github.repository }}/releases/download/latest/Linkr-Dev.apk"
+          QR_URL="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${DIRECT_APK_LINK}"
           
-          echo "## 📲 Scan QR Code to Download Linkr APK" >> $GITHUB_STEP_SUMMARY
-          echo "Scan the QR code below using your phone camera to download and install the APK directly:" >> $GITHUB_STEP_SUMMARY
+          echo "## 📲 Scan QR Code for Direct APK Download" >> $GITHUB_STEP_SUMMARY
+          echo "Scan the QR code below using your phone camera to download **Linkr-Dev.apk** directly (No ZIP file):" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "![$NIGHTLY_LINK](${QR_URL})" >> $GITHUB_STEP_SUMMARY
+          echo "![$DIRECT_APK_LINK](${QR_URL})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
-          echo "[🔗 Direct Download Link](${NIGHTLY_LINK})" >> $GITHUB_STEP_SUMMARY
+          echo "[🔗 Direct APK Download Link](${DIRECT_APK_LINK})" >> $GITHUB_STEP_SUMMARY
