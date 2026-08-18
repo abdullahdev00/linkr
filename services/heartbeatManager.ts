@@ -40,45 +40,40 @@ class HeartbeatManager {
 
     this.missedPings += 1;
 
-    if (this.missedPings >= 3) {
-      console.warn(`[HeartbeatManager] 3 missed pings for ${this.targetDeviceId}. Marking disconnected.`);
+    // Grace period: require 10 missed pings (50 seconds) before disconnecting
+    if (this.missedPings >= 10) {
+      console.warn(`[HeartbeatManager] 10 missed pings for ${this.targetDeviceId}. Marking disconnected.`);
       useAppStore.getState().updateDeviceStatus(this.targetDeviceId, 'disconnected');
       return;
     }
 
-    if (this.missedPings === 2) {
-      console.warn(`[HeartbeatManager] 2 missed pings for ${this.targetDeviceId}. Marking connecting...`);
+    if (this.missedPings === 6) {
+      console.warn(`[HeartbeatManager] 6 missed pings for ${this.targetDeviceId}. Marking connecting...`);
       useAppStore.getState().updateDeviceStatus(this.targetDeviceId, 'connecting');
     }
 
-    const payload: SocketPayload = {
-      type: 'HEARTBEAT_PING',
-      token: useAppStore.getState().sessionToken,
-      deviceId: 'client-heartbeat',
-      deviceName: 'Heartbeat Check',
-      timestamp: Date.now(),
-    };
-
     if (this.targetIp) {
-      fetch(`http://${this.targetIp}:8080/api/ping`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(payload),
-      }).catch(() => {
-        // Silently handle offline network pings
-      });
+      fetch(`http://${this.targetIp}:8080/api/ping`)
+        .then((res) => {
+          if (res.ok) {
+            this.handlePongReceived(this.targetDeviceId!);
+          }
+        })
+        .catch(() => {
+          // Silently handle offline network pings
+        });
     }
   }
 
   public handlePongReceived(deviceId: string) {
     this.missedPings = 0;
     const now = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit', second: '2-digit' });
-    
+
     useAppStore.getState().updateDeviceStatus(deviceId, 'connected');
-    
+
     // Update last seen timestamp in store
     const devices = useAppStore.getState().pairedDevices;
-    const updated = devices.map((d) => (d.id === deviceId ? { ...d, lastSeen: `Active (${now})` } : d));
+    const updated = devices.map((d) => (d.id === deviceId ? { ...d, status: 'connected' as const, lastSeen: `Active (${now})` } : d));
     useAppStore.setState({ pairedDevices: updated });
 
     console.log(`[HeartbeatManager] Received PONG from ${deviceId}. Status healthy.`);

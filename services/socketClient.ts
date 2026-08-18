@@ -13,12 +13,14 @@ class LocalSocketClient {
   private reconnectAttempt: number = 0;
   private reconnectTimer: any = null;
   private activeDeviceId: string | null = null;
+  private consecutiveFailures: number = 0;
 
   public async connect(ip: string, port: number = 8080, token: string): Promise<boolean> {
     this.serverIp = ip;
     this.serverPort = port;
     this.token = token;
     this.status = 'connecting';
+    this.consecutiveFailures = 0;
 
     console.log(`[SocketClient] Executing connection to Sender at ${ip}:${port}...`);
 
@@ -83,6 +85,7 @@ class LocalSocketClient {
       try {
         const { socketServer } = require('./socketServer');
         if (socketServer.isServerRunning()) {
+          this.consecutiveFailures = 0;
           if (this.activeDeviceId) {
             heartbeatManager.handlePongReceived(this.activeDeviceId);
             useAppStore.getState().updateDeviceStatus(this.activeDeviceId, 'connected');
@@ -97,6 +100,7 @@ class LocalSocketClient {
       try {
         const response = await fetch(`http://${this.serverIp}:${this.serverPort}/api/sync?token=${this.token}`);
         if (response.ok) {
+          this.consecutiveFailures = 0;
           const data = await response.json();
 
           // Reset heartbeat pong on successful LAN sync
@@ -108,10 +112,16 @@ class LocalSocketClient {
             data.messages.forEach((msg: any) => this.handleIncomingPayload(msg));
           }
         } else {
-          this.handleConnectionDrop();
+          this.consecutiveFailures += 1;
+          if (this.consecutiveFailures >= 5) {
+            this.handleConnectionDrop();
+          }
         }
       } catch {
-        this.handleConnectionDrop();
+        this.consecutiveFailures += 1;
+        if (this.consecutiveFailures >= 5) {
+          this.handleConnectionDrop();
+        }
       }
     }, 2000);
   }
@@ -148,6 +158,7 @@ class LocalSocketClient {
           console.log('[SocketClient] Reconnected to in-memory local transport server!');
           this.status = 'connected';
           this.reconnectAttempt = 0;
+          this.consecutiveFailures = 0;
           if (this.activeDeviceId) {
             useAppStore.getState().updateDeviceStatus(this.activeDeviceId, 'connected');
             heartbeatManager.handlePongReceived(this.activeDeviceId);
@@ -164,6 +175,7 @@ class LocalSocketClient {
           console.log('[SocketClient] Reconnected successfully over LAN!');
           this.status = 'connected';
           this.reconnectAttempt = 0;
+          this.consecutiveFailures = 0;
           if (this.activeDeviceId) {
             useAppStore.getState().updateDeviceStatus(this.activeDeviceId, 'connected');
             heartbeatManager.handlePongReceived(this.activeDeviceId);
