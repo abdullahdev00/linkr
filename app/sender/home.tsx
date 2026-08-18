@@ -9,20 +9,18 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { DeviceDetailsModal } from '../../components/DeviceDetailsModal';
 import { useAppStore, PairedDevice } from '../../store/useAppStore';
 import {
-  isNativeSmsAvailable,
   startForegroundService,
   stopForegroundService,
 } from '../../modules/sms-receiver';
 import { initSmsListener } from '../../services/smsListener';
 import { socketServer } from '../../services/socketServer';
-import { QrCode, Radio, ArrowLeft, RefreshCw, BellRing, AlertTriangle, Cpu, Send, MessageSquare, Copy, CheckCircle2, Smartphone, Plus, Settings } from 'lucide-react-native';
+import { QrCode, Radio, ArrowLeft, RefreshCw, Cpu, Send, MessageSquare, Copy, CheckCircle2, Smartphone, Settings } from 'lucide-react-native';
 
 export default function SenderHomeScreen() {
   const router = useRouter();
   const [activeTab, setActiveTab] = useState('devices');
   const [isServiceActive, setIsServiceActive] = useState(true);
   const [copiedId, setCopiedId] = useState<string | null>(null);
-  const nativeAvailable = isNativeSmsAvailable();
 
   const {
     localIp,
@@ -30,7 +28,6 @@ export default function SenderHomeScreen() {
     serverStatus,
     detectRealIp,
     pairedDevices,
-    addPairedDevice,
     messages,
     addMessage,
     removePairedDevice,
@@ -83,20 +80,6 @@ export default function SenderHomeScreen() {
 
     addMessage(smsObj);
     socketServer.broadcastSms(smsObj);
-  };
-
-  const handleSimulatePairing = () => {
-    const newDevice: PairedDevice = {
-      id: `rec-${Date.now().toString(36)}`,
-      name: 'Paired Receiver Device',
-      ipAddress: localIp !== 'Detecting IP...' ? localIp : '192.168.100.120',
-      port: 8080,
-      status: 'connected',
-      lastSeen: 'Just now',
-      token: useAppStore.getState().sessionToken,
-    };
-    addPairedDevice(newDevice);
-    socketServer.registerClient(newDevice.id, newDevice.name, newDevice.ipAddress);
   };
 
   const handleCopyOtp = (id: string, code: string) => {
@@ -170,31 +153,6 @@ export default function SenderHomeScreen() {
       </View>
 
       <ScrollView className="flex-1 px-6 pt-6" showsVerticalScrollIndicator={false}>
-        {/* Warning Banner if running in Expo Go (Native SMS Module Unlinked) */}
-        {!nativeAvailable && (
-          <View className="p-4 bg-amber-500/10 rounded-3xl mb-4 border border-amber-500/30 shadow-sm">
-            <View className="flex-row items-center gap-2 mb-1.5">
-              <AlertTriangle size={18} color="#D97706" />
-              <Text className="text-sm font-bold text-amber-900">
-                Running in Expo Go (Simulated Mode)
-              </Text>
-            </View>
-            <Text className="text-xs text-amber-800/90 leading-4 mb-3">
-              Native Android SMS Receiver requires a Dev Build. Tap below to simulate incoming bank OTPs over LAN.
-            </Text>
-
-            <Pressable
-              onPress={handleSimulateSms}
-              className="py-3 px-4 bg-amber-500 rounded-2xl flex-row items-center justify-center gap-2 active:opacity-90 shadow-sm cursor-pointer"
-            >
-              <Send size={16} color="#FFFFFF" />
-              <Text className="text-xs font-bold text-white tracking-wide">
-                Simulate Incoming SMS & Broadcast
-              </Text>
-            </Pressable>
-          </View>
-        )}
-
         {/* Android Background Service Control Card */}
         <View className="p-4 bg-white rounded-3xl mb-5 shadow-sm border border-gray-100 flex-row items-center justify-between">
           <View className="flex-row items-center gap-3 flex-1 pr-2">
@@ -206,16 +164,13 @@ export default function SenderHomeScreen() {
                 Background Service
               </Text>
               <Text className="text-xs text-text-muted">
-                {nativeAvailable
-                  ? 'Persistent notification keeps server running when screen locks'
-                  : 'Native Service unavailable in Expo Go'}
+                Persistent notification keeps server running when screen locks
               </Text>
             </View>
           </View>
           <Switch
-            value={isServiceActive && nativeAvailable}
+            value={isServiceActive}
             onValueChange={handleToggleService}
-            disabled={!nativeAvailable}
             trackColor={{ false: '#E5E7EB', true: '#4A3FCF' }}
             thumbColor="#FFFFFF"
           />
@@ -245,21 +200,12 @@ export default function SenderHomeScreen() {
                 <Text className="text-xs text-text-muted text-center mt-1 px-4 mb-4">
                   Tap below to generate a QR Code for the receiver phone to scan.
                 </Text>
-                <View className="w-full gap-2.5">
+                <View className="w-full">
                   <PrimaryButton
                     title="Generate Pairing QR"
                     onPress={() => router.push('/sender/qr-display')}
                     icon={<QrCode size={18} color="#FFFFFF" />}
                   />
-                  <Pressable
-                    onPress={handleSimulatePairing}
-                    className="py-3 px-4 bg-gray-100 rounded-2xl flex-row items-center justify-center gap-2 active:bg-gray-200 cursor-pointer"
-                  >
-                    <Plus size={16} color="#4A3FCF" />
-                    <Text className="text-xs font-bold text-primary-deepPurple">
-                      Quick Pair Demo Receiver
-                    </Text>
-                  </Pressable>
                 </View>
               </View>
             ) : (
@@ -278,112 +224,98 @@ export default function SenderHomeScreen() {
                   />
                 ))}
 
-                <View className="gap-2.5 mt-4 mb-8">
+                <View className="mt-4 mb-8">
                   <PrimaryButton
                     title="Generate New Pairing QR"
                     onPress={() => router.push('/sender/qr-display')}
                     icon={<QrCode size={20} color="#FFFFFF" />}
                   />
-                  <Pressable
-                    onPress={handleSimulatePairing}
-                    className="py-3 px-4 bg-gray-100 rounded-2xl flex-row items-center justify-center gap-2 active:bg-gray-200 cursor-pointer"
-                  >
-                    <Plus size={16} color="#4A3FCF" />
-                    <Text className="text-xs font-bold text-primary-deepPurple">
-                      Quick Pair Demo Receiver
-                    </Text>
-                  </Pressable>
                 </View>
               </>
             )}
           </>
         ) : (
-          <View className="pb-8">
+          <View className="mb-8">
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-lg font-bold text-text-onLight">
-                Relay History ({messages.length})
+                Relayed SMS History ({messages.length})
               </Text>
+              <Pressable
+                onPress={handleSimulateSms}
+                className="py-1.5 px-3 bg-primary-deepPurple/10 rounded-full flex-row items-center gap-1 active:bg-primary-deepPurple/20 cursor-pointer"
+              >
+                <Send size={12} color="#4A3FCF" />
+                <Text className="text-xs font-bold text-primary-deepPurple">Test SMS</Text>
+              </Pressable>
             </View>
 
             {messages.length === 0 ? (
-              <View className="py-12 items-center justify-center bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
-                <BellRing size={40} color="#8A8A9E" />
+              <View className="py-10 items-center justify-center bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
+                <MessageSquare size={36} color="#8A8A9E" />
                 <Text className="text-base font-semibold text-text-onLight mt-3">
-                  No Relayed Messages Yet
+                  No SMS Relayed Yet
                 </Text>
                 <Text className="text-xs text-text-muted text-center mt-1 px-4">
-                  Incoming SMS on this SIM device will automatically relay to paired receiver devices over LAN.
+                  Incoming bank SMS payloads will appear here and broadcast to connected receivers automatically.
                 </Text>
               </View>
             ) : (
-              <View className="gap-3">
-                {messages.map((msg, index: number) => (
-                  <View
-                    key={msg.id ? `${msg.id}-${index}` : `msg-${index}`}
-                    className="p-4 bg-white rounded-3xl shadow-sm border border-gray-100"
-                  >
-                    <View className="flex-row items-center justify-between mb-2">
-                      <View className="flex-row items-center gap-2">
-                        <View className="w-8 h-8 bg-primary-deepPurple/10 rounded-full items-center justify-center">
-                          <MessageSquare size={16} color="#4A3FCF" />
-                        </View>
-                        <Text className="text-base font-bold text-text-onLight">
-                          {msg.sender}
+              messages.map((msg, index) => (
+                <View
+                  key={msg.id ? `${msg.id}-${index}` : `msg-${index}`}
+                  className="p-4 bg-white rounded-3xl mb-3 border border-gray-100 shadow-sm"
+                >
+                  <View className="flex-row items-center justify-between mb-1.5">
+                    <Text className="text-sm font-bold text-text-onLight">{msg.sender}</Text>
+                    <Text className="text-xs font-medium text-text-muted">{msg.timestamp}</Text>
+                  </View>
+
+                  <Text className="text-xs text-text-onLight/80 leading-5 mb-2">{msg.body}</Text>
+
+                  {msg.otpCode && (
+                    <View className="p-3 bg-emerald-500/10 rounded-2xl flex-row items-center justify-between border border-emerald-500/20 mt-1">
+                      <View>
+                        <Text className="text-[10px] font-bold text-emerald-800 uppercase tracking-wider">
+                          Detected Bank OTP
+                        </Text>
+                        <Text className="text-lg font-bold text-emerald-600 font-mono tracking-widest">
+                          {msg.otpCode}
                         </Text>
                       </View>
-                      <Text className="text-xs text-text-muted font-medium">
-                        {msg.timestamp}
-                      </Text>
+                      <Pressable
+                        onPress={() => handleCopyOtp(msg.id, msg.otpCode!)}
+                        className="p-2 bg-white rounded-xl shadow-xs flex-row items-center gap-1 active:bg-gray-50 cursor-pointer"
+                      >
+                        {copiedId === msg.id ? (
+                          <>
+                            <CheckCircle2 size={16} color="#2ECC71" />
+                            <Text className="text-xs font-bold text-emerald-600">Copied!</Text>
+                          </>
+                        ) : (
+                          <>
+                            <Copy size={16} color="#4A3FCF" />
+                            <Text className="text-xs font-bold text-primary-deepPurple">Copy</Text>
+                          </>
+                        )}
+                      </Pressable>
                     </View>
-
-                    <Text className="text-sm text-gray-700 leading-5 mb-3">
-                      {msg.body}
-                    </Text>
-
-                    {msg.otpCode && (
-                      <View className="p-3 bg-primary-lavender/15 rounded-2xl flex-row items-center justify-between border border-primary-lavender/30">
-                        <View>
-                          <Text className="text-xs font-semibold text-primary-deepPurple uppercase tracking-wider">
-                            Detected OTP Code
-                          </Text>
-                          <Text className="text-xl font-bold text-primary-deepPurple tracking-widest mt-0.5">
-                            {msg.otpCode}
-                          </Text>
-                        </View>
-
-                        <Pressable
-                          onPress={() => handleCopyOtp(msg.id, msg.otpCode!)}
-                          className="px-3.5 py-2 bg-primary-deepPurple rounded-full flex-row items-center gap-1.5 active:opacity-80 cursor-pointer shadow-sm"
-                        >
-                          {copiedId === msg.id ? (
-                            <>
-                              <CheckCircle2 size={16} color="#FFFFFF" />
-                              <Text className="text-xs font-bold text-white">Copied!</Text>
-                            </>
-                          ) : (
-                            <>
-                              <Copy size={16} color="#FFFFFF" />
-                              <Text className="text-xs font-bold text-white">Copy OTP</Text>
-                            </>
-                          )}
-                        </Pressable>
-                      </View>
-                    )}
-                  </View>
-                ))}
-              </View>
+                  )}
+                </View>
+              ))
             )}
           </View>
         )}
       </ScrollView>
 
-      {/* Device Details Modal */}
-      <DeviceDetailsModal
-        device={selectedDeviceForModal}
-        visible={!!selectedDeviceForModal}
-        onClose={() => setSelectedDeviceForModal(null)}
-        onDisconnect={(id) => removePairedDevice(id)}
-      />
+      {/* Paired Device Details Modal */}
+      {selectedDeviceForModal && (
+        <DeviceDetailsModal
+          visible={!!selectedDeviceForModal}
+          device={selectedDeviceForModal}
+          onClose={() => setSelectedDeviceForModal(null)}
+          onDisconnect={(id) => removePairedDevice(id)}
+        />
+      )}
     </View>
   );
 }

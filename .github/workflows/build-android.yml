@@ -54,3 +54,15 @@ jobs:
           name: linkr-development-apk
           path: android/app/build/outputs/apk/debug/app-debug.apk
           retention-days: 7
+
+      - name: 11. Generate Direct Download QR Code & Summary
+        run: |
+          NIGHTLY_LINK="https://nightly.link/${{ github.repository }}/workflows/build-android/main/linkr-development-apk.zip"
+          QR_URL="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${NIGHTLY_LINK}"
+          
+          echo "## 📲 Scan QR Code to Download Linkr APK" >> $GITHUB_STEP_SUMMARY
+          echo "Scan the QR code below using your phone camera to download and install the APK directly:" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "![$NIGHTLY_LINK](${QR_URL})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "[🔗 Direct Download Link](${NIGHTLY_LINK})" >> $GITHUB_STEP_SUMMARY
