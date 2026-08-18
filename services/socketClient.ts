@@ -23,13 +23,13 @@ class LocalSocketClient {
     console.log(`[SocketClient] Executing connection to Sender at ${ip}:${port}...`);
 
     const receiverDeviceId = `dev-receiver-${Date.now().toString(36)}`;
-    const receiverDeviceName = 'Receiver Device';
+    const receiverDeviceName = 'iPhone Receiver';
     this.activeDeviceId = receiverDeviceId;
 
-    // 1. Register Receiver in Zustand store
+    // 1. Register Android Sender Phone in Receiver's Zustand store
     useAppStore.getState().addPairedDevice({
-      id: receiverDeviceId,
-      name: receiverDeviceName,
+      id: `sender-${ip}`,
+      name: 'Android Sender Phone',
       ipAddress: ip,
       port,
       status: 'connected',

@@ -1,4 +1,4 @@
-import { addSmsListener, SmsEventPayload } from '../modules/sms-receiver';
+import { addSmsListener, addReceiverPairedListener, SmsEventPayload, ReceiverPairedPayload } from '../modules/sms-receiver';
 import { useAppStore } from '../store/useAppStore';
 import { socketServer } from './socketServer';
 
@@ -11,7 +11,8 @@ export const detectOtpCode = (body: string): string | undefined => {
 };
 
 export const initSmsListener = () => {
-  const subscription = addSmsListener((event: SmsEventPayload) => {
+  // 1. Listen for incoming native Android Bank SMS
+  const smsSub = addSmsListener((event: SmsEventPayload) => {
     const formattedTime = new Date(event.timestamp).toLocaleTimeString([], {
       hour: '2-digit',
       minute: '2-digit',
@@ -34,7 +35,22 @@ export const initSmsListener = () => {
     socketServer.broadcastSms(newMsg);
   });
 
+  // 2. Listen for native LAN Receiver pairing events from iPhone
+  const pairSub = addReceiverPairedListener((event: ReceiverPairedPayload) => {
+    console.log('[smsListener] Receiver paired over LAN:', event);
+    useAppStore.getState().addPairedDevice({
+      id: event.deviceId,
+      name: event.deviceName || 'iPhone Receiver',
+      ipAddress: event.ipAddress,
+      port: 8080,
+      status: 'connected',
+      lastSeen: 'Just now',
+      token: useAppStore.getState().sessionToken,
+    });
+  });
+
   return () => {
-    subscription?.remove();
+    smsSub?.remove();
+    pairSub?.remove();
   };
 };
