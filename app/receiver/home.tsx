@@ -10,7 +10,7 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { DeviceDetailsModal } from '../../components/DeviceDetailsModal';
 import { useAppStore, PairedDevice } from '../../store/useAppStore';
 import { requestNotificationPermissions } from '../../services/notificationManager';
-import { ScanLine, SmartphoneNfc, ArrowLeft, MessageSquare, Copy, CheckCircle2 } from 'lucide-react-native';
+import { ScanLine, SmartphoneNfc, ArrowLeft, MessageSquare, Copy, CheckCircle2, Settings } from 'lucide-react-native';
 
 export default function ReceiverHomeScreen() {
   const router = useRouter();
@@ -50,12 +50,20 @@ export default function ReceiverHomeScreen() {
         title="Receiver Feed"
         subtitle="Live SMS & OTP Notifications"
         rightAction={
-          <Pressable
-            onPress={() => router.push('/')}
-            className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
-          >
-            <ArrowLeft size={20} color="#FFFFFF" />
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => router.push('/settings')}
+              className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
+            >
+              <Settings size={20} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/')}
+              className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
+            >
+              <ArrowLeft size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
         }
       >
         <View className="p-4 bg-white/15 rounded-2xl border border-white/20 flex-row items-center justify-between">

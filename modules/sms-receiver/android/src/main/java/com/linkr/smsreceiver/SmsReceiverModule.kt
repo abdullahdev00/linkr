@@ -21,12 +21,23 @@ class SmsReceiverModule : Module() {
                 )
             )
         }
+
+        fun sendPairEvent(deviceId: String, deviceName: String, ipAddress: String) {
+            activeModule?.sendEvent(
+                "onReceiverPaired",
+                mapOf(
+                    "deviceId" to deviceId,
+                    "deviceName" to deviceName,
+                    "ipAddress" to ipAddress
+                )
+            )
+        }
     }
 
     override fun definition() = ModuleDefinition {
         Name("SmsReceiver")
 
-        Events("onSmsReceived")
+        Events("onSmsReceived", "onReceiverPaired")
 
         OnCreate {
             activeModule = this@SmsReceiverModule
@@ -53,6 +64,11 @@ class SmsReceiverModule : Module() {
             val context = appContext.reactContext ?: return@Function false
             val intent = Intent(context, SmsRelayService::class.java)
             context.stopService(intent)
+            true
+        }
+
+        Function("broadcastSmsToNativeServer") { smsId: String, sender: String, body: String, timestamp: Long, otpCode: String? ->
+            LocalHttpServer.instance?.broadcastSms(smsId, sender, body, timestamp, otpCode)
             true
         }
     }

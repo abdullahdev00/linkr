@@ -12,6 +12,8 @@ import androidx.core.app.NotificationCompat
 
 class SmsRelayService : Service() {
 
+    private var httpServer: LocalHttpServer? = null
+
     companion object {
         const val CHANNEL_ID = "sms_relay_service_channel"
         const val NOTIFICATION_ID = 1001
@@ -20,12 +22,16 @@ class SmsRelayService : Service() {
     override fun onCreate() {
         super.onCreate()
         createNotificationChannel()
+
+        // Automatically start 100% offline Native HTTP Server on port 8080
+        httpServer = LocalHttpServer(8080)
+        httpServer?.start()
     }
 
     override fun onStartCommand(intent: Intent?, flags: Int, startId: Int): Int {
         val notification: Notification = NotificationCompat.Builder(this, CHANNEL_ID)
             .setContentTitle("SMS Relay Active")
-            .setContentText("Listening for incoming SMS & relaying over LAN")
+            .setContentText("Listening for incoming SMS & relaying over LAN (Port 8080)")
             .setSmallIcon(android.R.drawable.ic_dialog_info)
             .setOngoing(true)
             .setPriority(NotificationCompat.PRIORITY_LOW)
@@ -33,6 +39,12 @@ class SmsRelayService : Service() {
 
         startForeground(NOTIFICATION_ID, notification)
         return START_STICKY
+    }
+
+    override fun onDestroy() {
+        httpServer?.stop()
+        httpServer = null
+        super.onDestroy()
     }
 
     override fun onBind(intent: Intent?): IBinder? {

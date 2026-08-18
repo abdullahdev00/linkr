@@ -24,6 +24,10 @@ class LocalSocketServer {
     return true;
   }
 
+  public isServerRunning(): boolean {
+    return this.isRunning;
+  }
+
   public registerClient(deviceId: string, name: string, ip: string) {
     this.connectedClients.set(deviceId, { id: deviceId, name, ip, lastPing: Date.now() });
 
@@ -65,7 +69,21 @@ class LocalSocketServer {
 
     console.log(`[SocketServer] Broadcasting SMS payload over LAN:`, payload);
 
-    // 1. Forward payload to Receiver transport client
+    // 1. Forward payload to Native Android HTTP Server queue for iPhones
+    try {
+      const { broadcastSmsToNativeServer } = require('../modules/sms-receiver');
+      broadcastSmsToNativeServer(
+        sms.id,
+        sms.sender,
+        sms.body,
+        Date.now(),
+        sms.otpCode || null
+      );
+    } catch {
+      // Ignored if non-Android
+    }
+
+    // 2. Forward payload to local client socket listener
     try {
       const { socketClient } = require('./socketClient');
       socketClient.handleIncomingPayload(payload);

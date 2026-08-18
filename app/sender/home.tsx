@@ -15,7 +15,7 @@ import {
 } from '../../modules/sms-receiver';
 import { initSmsListener } from '../../services/smsListener';
 import { socketServer } from '../../services/socketServer';
-import { QrCode, Radio, ArrowLeft, RefreshCw, BellRing, AlertTriangle, Cpu, Send, MessageSquare, Copy, CheckCircle2, Smartphone, Plus } from 'lucide-react-native';
+import { QrCode, Radio, ArrowLeft, RefreshCw, BellRing, AlertTriangle, Cpu, Send, MessageSquare, Copy, CheckCircle2, Smartphone, Plus, Settings } from 'lucide-react-native';
 
 export default function SenderHomeScreen() {
   const router = useRouter();
@@ -110,12 +110,20 @@ export default function SenderHomeScreen() {
         title="Sender Control Center"
         subtitle={`Server IP: ${localIp}:${serverPort}`}
         rightAction={
-          <Pressable
-            onPress={() => router.push('/')}
-            className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
-          >
-            <ArrowLeft size={20} color="#FFFFFF" />
-          </Pressable>
+          <View className="flex-row items-center gap-2">
+            <Pressable
+              onPress={() => router.push('/settings')}
+              className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
+            >
+              <Settings size={20} color="#FFFFFF" />
+            </Pressable>
+            <Pressable
+              onPress={() => router.push('/')}
+              className="p-2.5 bg-white/10 rounded-full active:bg-white/20 cursor-pointer"
+            >
+              <ArrowLeft size={20} color="#FFFFFF" />
+            </Pressable>
+          </View>
         }
       >
         <View className="p-4 bg-white/15 rounded-2xl border border-white/20 flex-row items-center justify-between">

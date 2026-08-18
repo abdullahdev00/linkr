@@ -4,6 +4,7 @@ import { StatusBar } from 'expo-status-bar';
 import { useFonts, Poppins_400Regular, Poppins_500Medium, Poppins_600SemiBold, Poppins_700Bold } from '@expo-google-fonts/poppins';
 import * as SplashScreen from 'expo-splash-screen';
 import { useAppStore } from '../store/useAppStore';
+import { ErrorBoundary } from '../components/ErrorBoundary';
 import '../global.css';
 
 SplashScreen.preventAutoHideAsync();
@@ -31,7 +32,7 @@ export default function RootLayout() {
   }
 
   return (
-    <>
+    <ErrorBoundary>
       <StatusBar style="light" />
       <Stack
         screenOptions={{
@@ -45,7 +46,8 @@ export default function RootLayout() {
         <Stack.Screen name="sender/qr-display" />
         <Stack.Screen name="receiver/home" />
         <Stack.Screen name="receiver/qr-scan" />
+        <Stack.Screen name="settings" />
       </Stack>
-    </>
+    </ErrorBoundary>
   );
 }

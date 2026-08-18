@@ -4,8 +4,12 @@ import { LinearGradient } from 'expo-linear-gradient';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { cssInterop } from 'nativewind';
 
-cssInterop(LinearGradient, { className: 'style' });
-cssInterop(SafeAreaView, { className: 'style' });
+try {
+  cssInterop(LinearGradient, { className: 'style' });
+  cssInterop(SafeAreaView, { className: 'style' });
+} catch {
+  // Already registered
+}
 
 export interface GradientHeaderProps {
   title: string;

@@ -79,6 +79,21 @@ class LocalSocketClient {
     this.syncTimer = setInterval(async () => {
       if (this.status !== 'connected' || !this.serverIp) return;
 
+      // 1. Check if local server is running in-memory (e.g. dev/paired test mode)
+      try {
+        const { socketServer } = require('./socketServer');
+        if (socketServer.isServerRunning()) {
+          if (this.activeDeviceId) {
+            heartbeatManager.handlePongReceived(this.activeDeviceId);
+            useAppStore.getState().updateDeviceStatus(this.activeDeviceId, 'connected');
+          }
+          return;
+        }
+      } catch {
+        // Continue to HTTP fetch
+      }
+
+      // 2. Fallback external LAN HTTP sync
       try {
         const response = await fetch(`http://${this.serverIp}:${this.serverPort}/api/sync?token=${this.token}`);
         if (response.ok) {
@@ -125,6 +140,23 @@ class LocalSocketClient {
 
     this.reconnectTimer = setTimeout(async () => {
       if (!this.serverIp || !this.token) return;
+
+      // Check in-memory server status first
+      try {
+        const { socketServer } = require('./socketServer');
+        if (socketServer.isServerRunning()) {
+          console.log('[SocketClient] Reconnected to in-memory local transport server!');
+          this.status = 'connected';
+          this.reconnectAttempt = 0;
+          if (this.activeDeviceId) {
+            useAppStore.getState().updateDeviceStatus(this.activeDeviceId, 'connected');
+            heartbeatManager.handlePongReceived(this.activeDeviceId);
+          }
+          return;
+        }
+      } catch {
+        // Fallback to fetch
+      }
 
       try {
         const check = await fetch(`http://${this.serverIp}:${this.serverPort}/api/ping`);

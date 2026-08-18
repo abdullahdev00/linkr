@@ -15,8 +15,8 @@ This document outlines the multi-phase implementation roadmap for the **Linkr SM
 | **Phase 5** | Pairing Flow & Token Validation | Token generation, QR payload structure, handshake verification, local storage persistence | **Completed ✅** |
 | **Phase 6** | Heartbeat & Connection Manager | 5s ping/pong heartbeat, automatic disconnection detection, auto-reconnect with dynamic IP fallback | **Completed ✅** |
 | **Phase 7** | Live Relaying, Notifications & OTP | Real-time SMS relay, `expo-notifications` alerts, regex-based OTP detection & 1-tap copy | **Completed ✅** |
-| **Phase 8** | UI/UX Polish & Error Handling | Animations, error boundaries, empty states, settings screen | **Next Up 🎯** |
-| **Phase 9** | Production EAS Builds | `eas.json` configuration, Android APK build, iOS TestFlight/AdHoc configuration | **Pending ⏳** |
+| **Phase 8** | UI/UX Polish & Error Handling | Animations, error boundaries, empty states, settings screen | **Completed ✅** |
+| **Phase 9** | Production EAS Builds | `eas.json` configuration, Android APK build, iOS TestFlight/AdHoc configuration | **Next Up 🎯** |
 
 ---
 
