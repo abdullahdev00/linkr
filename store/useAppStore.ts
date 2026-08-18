@@ -118,7 +118,7 @@ export const useAppStore = create<AppState>((set, get) => ({
   addPairedDevice: (device) => {
     set((state) => {
       const existingIndex = state.pairedDevices.findIndex(
-        (d) => d.id === device.id || d.ipAddress === device.ipAddress
+        (d) => d.id === device.id
       );
       let updated: PairedDevice[];
 
