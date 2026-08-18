@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef } from 'react';
 import { View, Text, Pressable, StyleSheet, ActivityIndicator } from 'react-native';
 import { useRouter } from 'expo-router';
 import { CameraView, useCameraPermissions } from 'expo-camera';
@@ -14,9 +14,12 @@ export default function ReceiverQrScanScreen() {
   const [scanned, setScanned] = useState(false);
   const [isHandshaking, setIsHandshaking] = useState(false);
   const [torch, setTorch] = useState(false);
+  const isScannedRef = useRef(false);
 
   const handleBarcodeScanned = async ({ data }: { data: string }) => {
-    if (scanned || isHandshaking) return;
+    // Synchronous ref lock prevents multi-firing camera callbacks
+    if (isScannedRef.current) return;
+    isScannedRef.current = true;
     setScanned(true);
     setIsHandshaking(true);
 
@@ -30,16 +33,19 @@ export default function ReceiverQrScanScreen() {
           router.replace('/receiver/home');
         } else {
           alert('Handshake failed. Ensure both devices are on the same WiFi network.');
+          isScannedRef.current = false;
           setScanned(false);
           setIsHandshaking(false);
         }
       } else {
         alert('Invalid QR Code. Please scan a valid Sender pairing QR code.');
+        isScannedRef.current = false;
         setScanned(false);
         setIsHandshaking(false);
       }
     } catch {
       alert('Invalid QR payload format.');
+      isScannedRef.current = false;
       setScanned(false);
       setIsHandshaking(false);
     }
