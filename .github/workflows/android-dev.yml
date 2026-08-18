@@ -1,4 +1,4 @@
-name: Build Android APK
+name: Android Development Build
 
 on:
   push:
@@ -6,7 +6,7 @@ on:
   workflow_dispatch:
 
 jobs:
-  build-android:
+  build-android-dev:
     name: Build Android Development APK
     runs-on: ubuntu-latest
     permissions:
@@ -57,21 +57,27 @@ jobs:
       - name: 11. Publish Direct APK to GitHub Releases
         uses: softprops/action-gh-release@v2
         with:
-          tag_name: latest
-          name: "Latest Linkr Android APK"
-          body: "Direct download Linkr Android Development APK (No Zip)"
+          tag_name: android-dev-latest
+          name: "Linkr Android Development APK"
+          body: "Direct download Linkr Android Development APK (Debug Build)"
           files: Linkr-Dev.apk
-          prerelease: false
+          prerelease: true
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
 
-      - name: 12. Generate Direct APK QR Code & Summary
+      - name: 12. Upload Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkr-android-dev-apk
+          path: Linkr-Dev.apk
+
+      - name: 13. Generate Direct APK QR Code & Summary
         run: |
-          DIRECT_APK_LINK="https://github.com/${{ github.repository }}/releases/download/latest/Linkr-Dev.apk"
+          DIRECT_APK_LINK="https://github.com/${{ github.repository }}/releases/download/android-dev-latest/Linkr-Dev.apk"
           QR_URL="https://api.qrserver.com/v1/create-qr-code/?size=250x250&data=${DIRECT_APK_LINK}"
           
-          echo "## 📲 Scan QR Code for Direct APK Download" >> $GITHUB_STEP_SUMMARY
-          echo "Scan the QR code below using your phone camera to download **Linkr-Dev.apk** directly (No ZIP file):" >> $GITHUB_STEP_SUMMARY
+          echo "## 🤖 Android Development Build Completed" >> $GITHUB_STEP_SUMMARY
+          echo "Scan the QR code below using your phone camera to download **Linkr-Dev.apk** directly:" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY
           echo "![$DIRECT_APK_LINK](${QR_URL})" >> $GITHUB_STEP_SUMMARY
           echo "" >> $GITHUB_STEP_SUMMARY

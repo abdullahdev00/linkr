@@ -11,6 +11,7 @@ import { useAppStore, PairedDevice } from '../../store/useAppStore';
 import {
   startForegroundService,
   stopForegroundService,
+  broadcastSmsToNativeServer,
 } from '../../modules/sms-receiver';
 import { initSmsListener } from '../../services/smsListener';
 import { socketServer } from '../../services/socketServer';
@@ -42,6 +43,9 @@ export default function SenderHomeScreen() {
     // Start local network socket server
     socketServer.startServer(serverPort);
 
+    // Automatically start Native Background Service & HTTP Server on Port 8080
+    startForegroundService();
+
     // Start native SMS listener on mount
     const cleanup = initSmsListener();
     return () => cleanup();
@@ -70,16 +74,18 @@ export default function SenderHomeScreen() {
     const mockSenders = ['HBL-Alert', 'Easypaisa', 'JazzCash', 'MeezanBank'];
     const randomSender = mockSenders[Math.floor(Math.random() * mockSenders.length)];
 
+    const now = Date.now();
     const smsObj = {
-      id: `msg-${Date.now()}-${Math.random().toString(36).substring(2, 7)}`,
+      id: `msg-${now}-${Math.random().toString(36).substring(2, 7)}`,
       sender: randomSender,
       body: `Your OTP code for Rs. ${Math.floor(Math.random() * 9000 + 1000)} transfer is ${randomOtp}. Valid for 5 mins.`,
-      timestamp: new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
+      timestamp: new Date(now).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' }),
       otpCode: randomOtp,
     };
 
     addMessage(smsObj);
     socketServer.broadcastSms(smsObj);
+    broadcastSmsToNativeServer(smsObj.id, smsObj.sender, smsObj.body, now, smsObj.otpCode);
   };
 
   const handleCopyOtp = (id: string, code: string) => {
@@ -178,61 +184,70 @@ export default function SenderHomeScreen() {
 
         {activeTab === 'devices' ? (
           <>
-            <View className="flex-row items-center justify-between mb-4">
-              <Text className="text-lg font-bold text-text-onLight">
-                Connected Receivers ({pairedDevices.length})
-              </Text>
-              <Pressable
-                onPress={detectRealIp}
-                className="flex-row items-center gap-1 active:opacity-70 cursor-pointer"
-              >
-                <RefreshCw size={14} color="#4A3FCF" />
-                <Text className="text-xs font-semibold text-primary-deepPurple">Refresh IP</Text>
-              </Pressable>
-            </View>
+            {(() => {
+              const receiverDevices = pairedDevices.filter(
+                (d) => d.role === 'receiver' || d.id.startsWith('dev-receiver-') || d.id.startsWith('receiver-')
+              );
+              return (
+                <>
+                  <View className="flex-row items-center justify-between mb-4">
+                    <Text className="text-lg font-bold text-text-onLight">
+                      Connected Receivers ({receiverDevices.length})
+                    </Text>
+                    <Pressable
+                      onPress={detectRealIp}
+                      className="flex-row items-center gap-1 active:opacity-70 cursor-pointer"
+                    >
+                      <RefreshCw size={14} color="#4A3FCF" />
+                      <Text className="text-xs font-semibold text-primary-deepPurple">Refresh IP</Text>
+                    </Pressable>
+                  </View>
 
-            {pairedDevices.length === 0 ? (
-              <View className="py-10 items-center justify-center bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-4">
-                <Smartphone size={36} color="#8A8A9E" />
-                <Text className="text-base font-semibold text-text-onLight mt-3">
-                  No Receiver Devices Paired
-                </Text>
-                <Text className="text-xs text-text-muted text-center mt-1 px-4 mb-4">
-                  Tap below to generate a QR Code for the receiver phone to scan.
-                </Text>
-                <View className="w-full">
-                  <PrimaryButton
-                    title="Generate Pairing QR"
-                    onPress={() => router.push('/sender/qr-display')}
-                    icon={<QrCode size={18} color="#FFFFFF" />}
-                  />
-                </View>
-              </View>
-            ) : (
-              <>
-                {pairedDevices.map((device: PairedDevice, index: number) => (
-                  <DeviceCard
-                    key={device.id ? `${device.id}-${index}` : `dev-${index}`}
-                    id={device.id}
-                    name={device.name}
-                    ipAddress={device.ipAddress}
-                    status={device.status}
-                    lastSeen={device.lastSeen}
-                    role="receiver"
-                    onPress={() => setSelectedDeviceForModal(device)}
-                    onDisconnect={() => removePairedDevice(device.id)}
-                  />
-                ))}
+                  {receiverDevices.length === 0 ? (
+                    <View className="py-10 items-center justify-center bg-white rounded-3xl p-6 border border-gray-100 shadow-sm mb-4">
+                      <Smartphone size={36} color="#8A8A9E" />
+                      <Text className="text-base font-semibold text-text-onLight mt-3">
+                        No Receiver Devices Paired
+                      </Text>
+                      <Text className="text-xs text-text-muted text-center mt-1 px-4 mb-4">
+                        Tap below to generate a QR Code for the receiver phone to scan.
+                      </Text>
+                      <View className="w-full">
+                        <PrimaryButton
+                          title="Generate Pairing QR"
+                          onPress={() => router.push('/sender/qr-display')}
+                          icon={<QrCode size={18} color="#FFFFFF" />}
+                        />
+                      </View>
+                    </View>
+                  ) : (
+                    <>
+                      {receiverDevices.map((device: PairedDevice, index: number) => (
+                        <DeviceCard
+                          key={device.id ? `${device.id}-${index}` : `dev-${index}`}
+                          id={device.id}
+                          name={device.name}
+                          ipAddress={device.ipAddress}
+                          status={device.status}
+                          lastSeen={device.lastSeen}
+                          role="receiver"
+                          onPress={() => setSelectedDeviceForModal(device)}
+                          onDisconnect={() => removePairedDevice(device.id)}
+                        />
+                      ))}
 
-                <View className="mt-4 mb-8">
-                  <PrimaryButton
-                    title="Generate New Pairing QR"
-                    onPress={() => router.push('/sender/qr-display')}
-                    icon={<QrCode size={20} color="#FFFFFF" />}
-                  />
-                </View>
-              </>
-            )}
+                      <View className="mt-4 mb-8">
+                        <PrimaryButton
+                          title="Generate New Pairing QR"
+                          onPress={() => router.push('/sender/qr-display')}
+                          icon={<QrCode size={20} color="#FFFFFF" />}
+                        />
+                      </View>
+                    </>
+                  )}
+                </>
+              );
+            })()}
           </>
         ) : (
           <View className="mb-8">

@@ -14,10 +14,18 @@
     },
     "ios": {
       "supportsTablet": false,
-      "bundleIdentifier": "com.linkr.smsrelay"
+      "bundleIdentifier": "com.linkr.smsrelay",
+      "infoPlist": {
+        "NSLocalNetworkUsageDescription": "Linkr requires access to your local network to connect with your Android SMS Relay device.",
+        "NSAppTransportSecurity": {
+          "NSAllowsArbitraryLoads": true,
+          "NSAllowsLocalNetworking": true
+        }
+      }
     },
     "android": {
       "package": "com.linkr.smsrelay",
+      "usesCleartextTraffic": true,
       "adaptiveIcon": {
         "foregroundImage": "./assets/adaptive-icon.png",
         "backgroundColor": "#4A3FCF"

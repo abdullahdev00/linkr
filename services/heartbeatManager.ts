@@ -53,6 +53,17 @@ class HeartbeatManager {
     }
 
     if (this.targetIp) {
+      // Check in-memory server status first for dev/same-device mode
+      try {
+        const { socketServer } = require('./socketServer');
+        if (socketServer.isServerRunning()) {
+          this.handlePongReceived(this.targetDeviceId!);
+          return;
+        }
+      } catch {
+        // Fallback to LAN HTTP fetch
+      }
+
       fetch(`http://${this.targetIp}:8080/api/ping`)
         .then((res) => {
           if (res.ok) {

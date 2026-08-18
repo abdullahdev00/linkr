@@ -1,4 +1,4 @@
-import { addSmsListener, addReceiverPairedListener, SmsEventPayload, ReceiverPairedPayload } from '../modules/sms-receiver';
+import { addSmsListener, addReceiverPairedListener, broadcastSmsToNativeServer, SmsEventPayload, ReceiverPairedPayload } from '../modules/sms-receiver';
 import { useAppStore } from '../store/useAppStore';
 import { socketServer } from './socketServer';
 
@@ -33,6 +33,7 @@ export const initSmsListener = () => {
 
     // Broadcast over local network transport to all connected receivers
     socketServer.broadcastSms(newMsg);
+    broadcastSmsToNativeServer(newMsg.id, newMsg.sender, newMsg.body, event.timestamp, otpCode);
   });
 
   // 2. Listen for native LAN Receiver pairing events from iPhone
@@ -46,6 +47,7 @@ export const initSmsListener = () => {
       status: 'connected',
       lastSeen: 'Just now',
       token: useAppStore.getState().sessionToken,
+      role: 'receiver',
     });
   });
 

@@ -1,0 +1,90 @@
+name: iOS Development Build
+
+on:
+  push:
+    branches: [ master, main ]
+  workflow_dispatch:
+
+jobs:
+  build-ios-dev:
+    name: Build iOS Development Simulator App
+    runs-on: macos-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: 3. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: 4. Install Project Dependencies
+        run: pnpm install
+
+      - name: 5. Run Expo Prebuild (Generate Native iOS Project)
+        run: npx expo prebuild --platform ios --clean
+
+      - name: 6. Install CocoaPods Dependencies
+        run: |
+          cd ios
+          pod install
+
+      - name: 7. Build iOS App for Simulator via Xcode
+        run: |
+          WORKSPACE_PATH=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME_NAME=$(xcodebuild -list -workspace "$WORKSPACE_PATH" | grep -A 1 "Schemes:" | tail -n 1 | xargs)
+          echo "Building Workspace: $WORKSPACE_PATH with Scheme: $SCHEME_NAME"
+          
+          xcodebuild -workspace "$WORKSPACE_PATH" \
+                     -scheme "$SCHEME_NAME" \
+                     -configuration Debug \
+                     -sdk iphonesimulator \
+                     -derivedDataPath ios/build \
+                     COMPILER_INDEX_STORE_ENABLE=NO \
+                     ONLY_ACTIVE_ARCH=NO
+
+      - name: 8. Package iOS Simulator App
+        run: |
+          APP_PATH=$(find ios/build/Build/Products/Debug-iphonesimulator -name "*.app" | head -n 1)
+          echo "Found iOS App bundle at: $APP_PATH"
+          cd $(dirname "$APP_PATH")
+          zip -r Linkr-iOS-Dev-Simulator.zip $(basename "$APP_PATH")
+          mv Linkr-iOS-Dev-Simulator.zip $GITHUB_WORKSPACE/
+
+      - name: 9. Publish iOS Build to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ios-dev-latest
+          name: "Linkr iOS Development Build (Simulator)"
+          body: "Direct download Linkr iOS Simulator App Bundle (Zip file)"
+          files: Linkr-iOS-Dev-Simulator.zip
+          prerelease: true
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 10. Upload Workflow Build Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkr-ios-dev-simulator-app
+          path: Linkr-iOS-Dev-Simulator.zip
+
+      - name: 11. Generate Summary & Installation Guide
+        run: |
+          IOS_DEV_LINK="https://github.com/${{ github.repository }}/releases/download/ios-dev-latest/Linkr-iOS-Dev-Simulator.zip"
+          
+          echo "## 🍏 iOS Development Simulator Build Completed" >> $GITHUB_STEP_SUMMARY
+          echo "Download the iOS Simulator build here: [Linkr-iOS-Dev-Simulator.zip](${IOS_DEV_LINK})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 📱 How to install on iOS Simulator:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Download and unzip \`Linkr-iOS-Dev-Simulator.zip\` on your Mac." >> $GITHUB_STEP_SUMMARY
+          echo "2. Open Xcode Simulator." >> $GITHUB_STEP_SUMMARY
+          echo "3. Drag and drop the unzipped \`.app\` bundle directly onto the iOS Simulator screen." >> $GITHUB_STEP_SUMMARY

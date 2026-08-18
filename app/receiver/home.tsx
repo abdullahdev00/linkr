@@ -42,7 +42,11 @@ export default function ReceiverHomeScreen() {
     }
   };
 
-  const isConnectedToSender = pairedDevices.some((d) => d.status === 'connected');
+  const senderDevices = pairedDevices.filter(
+    (d) => d.role === 'sender' || d.id.startsWith('sender-')
+  );
+
+  const isConnectedToSender = senderDevices.some((d) => d.status === 'connected');
 
   return (
     <View className="flex-1 bg-bg-offWhite">
@@ -189,11 +193,11 @@ export default function ReceiverHomeScreen() {
           <>
             <View className="flex-row items-center justify-between mb-4">
               <Text className="text-lg font-bold text-text-onLight">
-                Paired Sender Devices ({pairedDevices.length})
+                Paired Sender Devices ({senderDevices.length})
               </Text>
             </View>
 
-            {pairedDevices.length === 0 ? (
+            {senderDevices.length === 0 ? (
               <View className="py-12 items-center justify-center bg-white rounded-3xl p-6 border border-gray-100 shadow-sm">
                 <ScanLine size={40} color="#8A8A9E" />
                 <Text className="text-base font-semibold text-text-onLight mt-3">
@@ -210,7 +214,7 @@ export default function ReceiverHomeScreen() {
               </View>
             ) : (
               <>
-                {pairedDevices.map((device: PairedDevice, index: number) => (
+                {senderDevices.map((device: PairedDevice, index: number) => (
                   <DeviceCard
                     key={device.id ? `${device.id}-${index}` : `dev-${index}`}
                     id={device.id}

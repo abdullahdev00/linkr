@@ -7,13 +7,38 @@ import { PrimaryButton } from '../../components/PrimaryButton';
 import { useAppStore, PairedDevice } from '../../store/useAppStore';
 import { ArrowLeft, RefreshCw, ShieldCheck, Wifi, Radio, Smartphone, CheckCircle2, Sparkles, ArrowRight } from 'lucide-react-native';
 
+import { startForegroundService } from '../../modules/sms-receiver';
+import { socketServer } from '../../services/socketServer';
+import { initSmsListener } from '../../services/smsListener';
+
 export default function SenderQrDisplayScreen() {
   const router = useRouter();
   const { localIp, serverPort, sessionToken, regenerateToken, pairedDevices } = useAppStore();
 
-  const lastPairedDevice: PairedDevice | undefined = pairedDevices.length > 0
-    ? pairedDevices[pairedDevices.length - 1]
+  useEffect(() => {
+    socketServer.startServer(serverPort);
+    startForegroundService();
+    const cleanup = initSmsListener();
+    return () => cleanup();
+  }, []);
+
+  const receiverDevices = pairedDevices.filter(
+    (d) => d.role === 'receiver' || d.id.startsWith('dev-receiver-') || d.id.startsWith('receiver-')
+  );
+
+  const lastPairedDevice: PairedDevice | undefined = receiverDevices.length > 0
+    ? receiverDevices[receiverDevices.length - 1]
     : undefined;
+
+  useEffect(() => {
+    if (lastPairedDevice) {
+      const timer = setTimeout(() => {
+        // Auto return to Control Center after pairing detected
+        router.back();
+      }, 4000);
+      return () => clearTimeout(timer);
+    }
+  }, [lastPairedDevice]);
 
   const qrPayload = JSON.stringify({
     ip: localIp,

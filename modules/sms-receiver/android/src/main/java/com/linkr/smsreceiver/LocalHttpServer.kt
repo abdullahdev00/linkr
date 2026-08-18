@@ -34,7 +34,10 @@ class LocalHttpServer(private val port: Int = 8080) {
 
         serverThread = Thread {
             try {
-                serverSocket = ServerSocket(port)
+                serverSocket = ServerSocket().apply {
+                    reuseAddress = true
+                    bind(java.net.InetSocketAddress(port))
+                }
                 Log.d(TAG, "Native LocalHttpServer started listening on port $port")
 
                 while (isRunning && !Thread.currentThread().isInterrupted) {
@@ -119,7 +122,18 @@ class LocalHttpServer(private val port: Int = 8080) {
             val clientIp = socket.inetAddress.hostAddress ?: "Unknown"
 
             when {
+                method == "OPTIONS" -> {
+                    sendHttpResponse(out, 200, "OK", "{}")
+                }
+
                 path.startsWith("/api/ping") -> {
+                    if (!connectedClients.containsKey(clientIp)) {
+                        val devId = "receiver-$clientIp"
+                        val devName = "iPhone Receiver ($clientIp)"
+                        connectedClients[devId] = clientIp
+                        SmsReceiverModule.sendPairEvent(devId, devName, clientIp)
+                    }
+
                     val res = JSONObject().apply {
                         put("status", "ok")
                         put("timestamp", System.currentTimeMillis())
@@ -130,7 +144,7 @@ class LocalHttpServer(private val port: Int = 8080) {
                 path.startsWith("/api/pair") && method == "POST" -> {
                     try {
                         val json = JSONObject(body)
-                        val deviceId = json.optString("deviceId", "receiver-dev")
+                        val deviceId = json.optString("deviceId", "receiver-$clientIp")
                         val deviceName = json.optString("deviceName", "iPhone Receiver")
                         connectedClients[deviceId] = clientIp
 
@@ -152,6 +166,7 @@ class LocalHttpServer(private val port: Int = 8080) {
                     for (msg in pendingMessages) {
                         jsonArray.put(msg)
                     }
+                    pendingMessages.clear()
 
                     val res = JSONObject().apply {
                         put("status", "ok")

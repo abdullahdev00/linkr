@@ -17,6 +17,7 @@ export interface PairedDevice {
   status: 'connected' | 'disconnected' | 'connecting';
   lastSeen?: string;
   token?: string;
+  role?: 'sender' | 'receiver';
 }
 
 export interface SmsMessage {

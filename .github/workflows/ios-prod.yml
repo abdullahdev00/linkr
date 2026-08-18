@@ -1,0 +1,105 @@
+name: iOS Production Build
+
+on:
+  push:
+    tags:
+      - 'v*'
+  workflow_dispatch:
+    inputs:
+      version_name:
+        description: 'Release Version Name (e.g. 1.0.0)'
+        required: true
+        default: '1.0.0'
+
+jobs:
+  build-ios-prod:
+    name: Build iOS Production Archive (.xcarchive / IPA)
+    runs-on: macos-latest
+    permissions:
+      contents: write
+
+    steps:
+      - name: 1. Checkout Repository
+        uses: actions/checkout@v4
+
+      - name: 2. Setup pnpm
+        uses: pnpm/action-setup@v3
+        with:
+          version: 9
+
+      - name: 3. Setup Node.js
+        uses: actions/setup-node@v4
+        with:
+          node-version: 20
+          cache: 'pnpm'
+
+      - name: 4. Install Project Dependencies
+        run: pnpm install
+
+      - name: 5. Run Expo Prebuild (Generate Native iOS Project)
+        run: npx expo prebuild --platform ios --clean
+
+      - name: 6. Install CocoaPods Dependencies
+        run: |
+          cd ios
+          pod install
+
+      - name: 7. Build iOS Production Release Archive (.xcarchive)
+        run: |
+          WORKSPACE_PATH=$(ls -d ios/*.xcworkspace | head -n 1)
+          SCHEME_NAME=$(xcodebuild -list -workspace "$WORKSPACE_PATH" | grep -A 1 "Schemes:" | tail -n 1 | xargs)
+          VERSION="${{ github.event.inputs.version_name || github.ref_name }}"
+          VERSION=${VERSION#v}
+          
+          echo "Building Production Archive for Workspace: $WORKSPACE_PATH (Scheme: $SCHEME_NAME)"
+          
+          xcodebuild archive \
+                     -workspace "$WORKSPACE_PATH" \
+                     -scheme "$SCHEME_NAME" \
+                     -configuration Release \
+                     -archivePath "ios/build/Linkr-v${VERSION}.xcarchive" \
+                     CODE_SIGNING_ALLOWED=NO \
+                     COMPILER_INDEX_STORE_ENABLE=NO
+
+          echo "RELEASE_VERSION=$VERSION" >> $GITHUB_ENV
+
+      - name: 8. Package Production Xcode Archive
+        run: |
+          cd ios/build
+          zip -r "Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip" "Linkr-v${{ env.RELEASE_VERSION }}.xcarchive"
+          mv "Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip" $GITHUB_WORKSPACE/
+
+      - name: 9. Publish iOS Production Release to GitHub Releases
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: ${{ github.ref_name }}
+          name: "Linkr iOS Production Release v${{ env.RELEASE_VERSION }}"
+          body: |
+            ## 🍎 Linkr iOS Production Release v${{ env.RELEASE_VERSION }}
+            
+            - **`Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip`**: Xcode Production Archive ready for App Store Connect / TestFlight submission via Xcode or Apple Transporter app.
+          files: |
+            Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip
+          prerelease: false
+        env:
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+
+      - name: 10. Upload Workflow Artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: linkr-ios-production-v${{ env.RELEASE_VERSION }}
+          path: Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip
+
+      - name: 11. Generate Production Summary & Submission Instructions
+        run: |
+          TAG_OR_REF="${{ github.ref_name }}"
+          ARCHIVE_LINK="https://github.com/${{ github.repository }}/releases/download/${TAG_OR_REF}/Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip"
+          
+          echo "## 🚀 iOS Production Archive Completed (v${{ env.RELEASE_VERSION }})" >> $GITHUB_STEP_SUMMARY
+          echo "Download Archive: [Linkr-iOS-Production-v${{ env.RELEASE_VERSION }}.xcarchive.zip](${ARCHIVE_LINK})" >> $GITHUB_STEP_SUMMARY
+          echo "" >> $GITHUB_STEP_SUMMARY
+          echo "### 🚀 How to deploy to TestFlight / App Store:" >> $GITHUB_STEP_SUMMARY
+          echo "1. Download and unzip the \`.xcarchive\` file on macOS." >> $GITHUB_STEP_SUMMARY
+          echo "2. Double click the \`.xcarchive\` file to open it in **Xcode Organizer**." >> $GITHUB_STEP_SUMMARY
+          echo "3. Click **Distribute App** -> **TestFlight & App Store**." >> $GITHUB_STEP_SUMMARY
+          echo "4. Follow the Xcode prompt to sign with your Apple Developer Team and submit!" >> $GITHUB_STEP_SUMMARY

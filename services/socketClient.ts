@@ -26,28 +26,22 @@ class LocalSocketClient {
 
     const receiverDeviceId = `dev-receiver-${Date.now().toString(36)}`;
     const receiverDeviceName = 'iPhone Receiver';
-    this.activeDeviceId = receiverDeviceId;
+    const senderDeviceId = `sender-${ip}`;
+    this.activeDeviceId = senderDeviceId;
 
-    // 1. Register Android Sender Phone in Receiver's Zustand store
+    // 1. Register ONLY the Sender Phone in Receiver's Zustand store
     useAppStore.getState().addPairedDevice({
-      id: `sender-${ip}`,
+      id: senderDeviceId,
       name: 'Android Sender Phone',
       ipAddress: ip,
       port,
       status: 'connected',
       lastSeen: 'Just now',
       token,
+      role: 'sender',
     });
 
-    // 2. Register client on local socket server
-    try {
-      const { socketServer } = require('./socketServer');
-      socketServer.registerClient(receiverDeviceId, receiverDeviceName, ip);
-    } catch (e) {
-      console.error('[SocketClient] Error registering with socketServer:', e);
-    }
-
-    // 3. Send LAN HTTP POST pairing request
+    // 2. Send LAN HTTP POST pairing request to Sender device so Sender registers Receiver
     try {
       await fetch(`http://${ip}:${port}/api/pair`, {
         method: 'POST',
@@ -59,15 +53,23 @@ class LocalSocketClient {
           token,
         }),
       });
-    } catch {
-      // Handled silently
+      console.log('[SocketClient] Sent LAN HTTP pair request to Sender successfully');
+    } catch (e) {
+      console.warn('[SocketClient] LAN HTTP pair fetch failed (falling back if in dev/same-device test mode):', e);
+      // Fallback: register receiver on local socketServer so Sender device updates state instantly
+      try {
+        const { socketServer } = require('./socketServer');
+        socketServer.registerClient(receiverDeviceId, receiverDeviceName, ip);
+      } catch (err) {
+        console.warn('[SocketClient] Local socketServer registration fallback failed:', err);
+      }
     }
 
     this.status = 'connected';
     this.reconnectAttempt = 0;
 
-    // Start 5-second Heartbeat loop
-    heartbeatManager.startHeartbeat(receiverDeviceId, ip);
+    // Start 5-second Heartbeat loop monitoring the SENDER device
+    heartbeatManager.startHeartbeat(senderDeviceId, ip);
 
     // Start 2-second LAN sync loop
     this.startSyncLoop();

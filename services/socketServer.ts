@@ -40,6 +40,7 @@ class LocalSocketServer {
       status: 'connected',
       lastSeen: 'Just now',
       token: useAppStore.getState().sessionToken,
+      role: 'receiver',
     });
 
     console.log(
